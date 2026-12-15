@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publi Carga - Atendimento Virtual</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#333;
+font-family:Arial,sans-serif;
+}
+main{
+max-width:650px;
+margin:auto;
+min-height:100vh;
+background:#eee;
+}
+header{
+background:#222;
+color:white;
+padding:22px;
+text-align:center;
+border-bottom:5px solid orange;
+}
+h1{margin:0;font-size:26px}
+h2{font-size:16px}
+.chat{
+padding:15px;
+min-height:230px;
+display:flex;
+flex-direction:column;
+gap:12px;
+}
+.msg{
+background:white;
+padding:14px;
+border-radius:15px;
+max-width:90%;
+line-height:1.5;
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+}
+.user{
+background:#ffdaaa;
+align-self:flex-end;
+}
+#opcoes{
+padding:12px;
+display:grid;
+gap:8px;
+}
+button{
+background:#ff9800;
+color:#111;
+border:0;
+padding:13px;
+border-radius:9px;
+font-size:16px;
+font-weight:bold;
+cursor:pointer;
+}
+form{
+display:flex;
+gap:8px;
+padding:12px;
+}
+input{
+flex:1;
+min-width:0;
+padding:13px;
+border:1px solid #aaa;
+border-radius:8px;
+font-size:16px;
+}
+.whatsapp{
+display:block;
+margin:12px;
+padding:16px;
+background:#198754;
+color:white;
+text-align:center;
+text-decoration:none;
+border-radius:10px;
+font-weight:bold;
+}
+small{
+display:block;
+padding:15px;
+color:#555;
+text-align:center;
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>PUBLI <span style="color:orange">CARGA</span></h1>
+<h2>TAQUARITINGA</h2>
+Atendimento Virtual
+</header>
+
+<div class="chat" id="chat"></div>
+<div id="opcoes"></div>
+
+<form id="form">
+<input id="mensagem" placeholder="Digite sua mensagem..." maxlength="300" autocomplete="off">
+<button type="submit">Enviar</button>
+</form>
+
+<a class="whatsapp" id="zap" href="https://wa.me/5516993079718">
+Falar com Fatorelli pelo WhatsApp
+</a>
+
+<button style="margin:12px" onclick="reiniciar()">
+Reiniciar atendimento
+</button>
+
+<small>
+Atendimento automático com respostas programadas.
+Seus dados não são armazenados em servidor.
+Não informe dados sensíveis.
+</small>
+</main>
+
+<script>
+let etapa=0;
+let nome="";
+let empresa="";
+let objetivo="";
+let interesse="";
+
+function falar(texto,usuario=false){
+let caixa=document.createElement("div");
+caixa.className=usuario?"msg user":"msg";
+caixa.textContent=texto;
+document.getElementById("chat").appendChild(caixa);
+caixa.scrollIntoView({block:"nearest"});
+}
+
+function menu(){
+let op=document.getElementById("opcoes");
+op.replaceChildren();
+let itens=etapa?["Pular","Voltar ao menu"]:[
+"Como funciona?",
+"Onde estão os totens?",
+"Qual é o alcance?",
+"Planos e valores",
+"Quero anunciar",
+"Agendar uma visita",
+"Falar com consultor"
+];
+itens.forEach(texto=>{
+let b=document.createElement("button");
+b.textContent=texto;
+b.onclick=()=>responder(texto);
+op.appendChild(b);
+});
+}
+
+function atualizarZap(){
+let texto="Olá, Fatorelli! Vim pelo atendimento virtual da Publi Carga.";
+if(nome)texto+="\nNome: "+nome;
+if(empresa)texto+="\nEmpresa: "+empresa;
+if(objetivo)texto+="\nObjetivo: "+objetivo;
+if(interesse)texto+="\nInteresse: "+interesse;
+document.getElementById("zap").href=
+"https://wa.me/5516993079718?text="+encodeURIComponent(texto);
+}
+
+function cadastro(tipo){
+interesse=tipo;
+etapa=1;
+falar("Excelente! Para começar, qual é o seu nome?");
+}
+
+function responder(texto){
+texto=texto.trim();
+if(!texto)return;
+falar(texto,true);
+
+let t=texto.toLowerCase().normalize("NFD")
+.replace(/[\u0300-\u036f]/g,"");
+
+if(t==="voltar ao menu"||t==="menu"){
+etapa=0;
+falar("Como posso ajudar?");
+}
+else if(etapa===1){
+nome=t==="pular"?"":texto;
+etapa=2;
+falar("Qual é o nome da sua empresa ou seu segmento?");
+}
+else if(etapa===2){
+empresa=t==="pular"?"":texto;
+etapa=3;
+falar("O que você deseja divulgar? Sua marca, produtos, serviços ou promoções?");
+}
+else if(etapa===3){
+objetivo=t==="pular"?"":texto;
+etapa=0;
+falar("Perfeito! Clique no botão verde para enviar suas informações ao Fatorelli e receber uma proposta personalizada.");
+}
+else if(/onde|local|endereco|watanabe|arena/.test(t)){
+falar("Nossos totens estão instalados em dois pontos de Taquaritinga:\n\n📍 Watanabe - Área Gourmet\n\n📍 Arena Self Service - Avenida Paulo Roberto Scandar.");
+}
+else if(/alcance|exibic|visualiz|publico/.test(t)){
+falar("Sua marca pode contar com mais de 3.000 exibições mensais nos dois totens. Exibições não representam necessariamente pessoas diferentes.");
+}
+else if(/plano|valor|preco|quanto|desconto|custo/.test(t)){
+falar("Temos planos de publicidade digital, incluindo opções com divulgação complementar por influenciadora. Nosso consultor poderá confirmar os valores e benefícios disponíveis.");
+cadastro("Planos e valores");
+}
+else if(/agendar|visita|reuniao/.test(t)){
+cadastro("Agendar visita comercial");
+}
+else if(/consultor|whatsapp|telefone|humano/.test(t)){
+interesse="Atendimento comercial";
+falar("Clique no botão verde para conversar diretamente com Fatorelli pelo WhatsApp.");
+}
+else if(/anunciar|contratar|proposta|interesse/.test(t)){
+cadastro("Anunciar na Publi Carga");
+}
+else if(/funciona|totem|publicidade|propaganda/.test(t)){
+falar("A Publi Carga divulga sua empresa em telas digitais instaladas em estabelecimentos comerciais. Nossos totens oferecem carregamento gratuito de celulares e Wi-Fi, proporcionando oportunidades de exposição para sua marca.");
+}
+else if(/^(oi|ola|bom dia|boa tarde|boa noite)[!. ]*$/.test(t)){
+falar("Olá! Como posso ajudar sua empresa?");
+}
+else{
+falar("Posso ajudar com publicidade, localização dos totens, alcance, planos e propostas comerciais. Para outras informações, fale com nosso consultor.");
+}
+atualizarZap();
+menu();
+}
+
+document.getElementById("form").onsubmit=function(e){
+e.preventDefault();
+let campo=document.getElementById("mensagem");
+let texto=campo.value;
+campo.value="";
+responder(texto);
+};
+
+function reiniciar(){
+etapa=0;
+nome="";
+empresa="";
+objetivo="";
+interesse="";
+document.getElementById("chat").replaceChildren();
+falar("Olá! Seja bem-vindo à Publi Carga Taquaritinga! ⚡\n\nSua marca merece visibilidade. Como posso ajudar sua empresa hoje?");
+menu();
+atualizarZap();
+}
+
+reiniciar();
+</script>
+</body>
+  </html>
