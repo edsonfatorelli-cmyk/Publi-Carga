@@ -3,13 +3,44 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#ececec;font-family:Arial,sans-serif;color:#242424;min-height:100dvh;display:flex;justify-content:center}main{width:min(100%,650px);background:#fff;display:flex;flex-direction:column;min-height:100dvh;box-shadow:0 0 28px #0002}header{background:#242424;color:white;padding:22px 20px;display:flex;align-items:center;gap:14px;border-bottom:4px solid #ff7900}.mark{border:2px solid #ff7900;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;color:#ff8a21;font-size:28px;font-weight:bold}h1{font-size:22px;margin:0;letter-spacing:.3px}h1 span{color:#ff8a21}header p{font-size:13px;margin:6px 0 0;color:#eee}.intro{padding:14px 20px;background:#fff5e9;font-size:14px;line-height:1.5}.messages{flex:1;min-height:240px;max-height:52dvh;overflow:auto;padding:22px 16px;display:flex;flex-direction:column;gap:13px}.bubble{max-width:88%;align-self:flex-start;background:#f0f0f0;border-radius:4px 17px 17px;padding:12px 15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.mine{align-self:flex-end;background:#ffe1bf;border-radius:17px 4px 17px 17px}form{border-top:1px solid #ddd;padding:12px 16px;display:flex;flex-direction:column;gap:9px}#status{font-size:12px;color:#555;min-height:16px;margin:0}.compose{display:flex;gap:8px}textarea{flex:1;min-width:0;border:1px solid #bbb;border-radius:12px;padding:12px;font:inherit;resize:vertical;min-height:48px;max-height:130px}#send{background:#f47b00;border:0;border-radius:12px;padding:0 18px;font-weight:bold;color:#151515;cursor:pointer}#send:disabled{opacity:.45;cursor:not-allowed}#security{min-height:65px}footer{padding:0 16px 15px;text-align:center;font-size:12px;color:#666}footer p{margin:5px 0;line-height:1.4}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #965100;outline-offset:2px}@media(max-width:400px){header{padding:16px}.bubble{max-width:95%}.messages{max-height:46dvh}}
 .voice-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}.voice-tools label{display:flex;gap:6px;align-items:center}.voice-tools button,.listen{border:1px solid #ccc;border-radius:10px;background:#fff;color:#333;padding:8px 11px;cursor:pointer;font:inherit}.listen{display:block;font-size:12px;margin-top:8px}.voice-tools button:disabled,#mic:disabled{opacity:.45;cursor:not-allowed}#mic{background:#fff4e6;border:1px solid #f47b00;border-radius:12px;padding:0 12px;font-size:20px;cursor:pointer;min-width:46px}#mic[aria-pressed=true]{background:#b52626;color:white;border-color:#b52626}#voice-status{font-size:12px;color:#555;margin:0;min-height:15px}.voice-note{font-size:11px;color:#666;margin:0;line-height:1.4}
-</style></head><body><main><header><div class="mark" aria-hidden="true">ϟ</div><div><h1>PUBLI<span>CARGA</span></h1><p>Taquaritinga • Atendimento virtual com IA</p></div></header><div class="intro">Dê à sua marca a visibilidade que ela merece. Saiba como anunciar nos nossos totens digitais.</div><section class="messages" id="messages" role="log" aria-label="Conversa" aria-live="polite"><div class="bubble">Olá! Sou Júlia, a atendente virtual da Publi Carga Taquaritinga. ⚡<br>Como posso ajudar sua empresa a ganhar mais visibilidade?</div></section><form id="form"><div id="security"></div><p id="status" role="status">Carregando proteção de segurança...</p><div class="voice-tools"><label><input type="checkbox" id="autoVoice" checked> Responder por voz (Júlia)</label><button type="button" id="stopVoice">Parar áudio</button></div><p id="voice-status" role="status"></p><div class="compose"><textarea id="message" rows="1" maxlength="800" placeholder="Digite sua mensagem..." aria-label="Sua mensagem" required></textarea><button type="button" id="mic" aria-label="Falar pelo microfone" aria-pressed="false" title="Falar pelo microfone">🎙</button><button id="send" type="submit" disabled>Enviar ➤</button></div><p class="voice-note">Toque no microfone, fale e confira o texto antes de enviar. O navegador pode usar um serviço externo para reconhecer a fala.</p></form><footer><p>Atendimento por inteligência artificial. Não informe senhas, documentos ou dados pessoais sensíveis.</p></footer></main>
+
+.welcome{display:flex;align-items:center;gap:14px;padding:12px;background:#fff5e9;border:1px solid #ffd3a3;border-radius:14px;flex-shrink:0}.welcome[hidden]{display:none}.welcome video{width:clamp(100px,29vw,168px);aspect-ratio:1;object-fit:contain;background:#151515;border-radius:12px}.welcome div{flex:1;min-width:0}.welcome strong{display:block;font-size:17px;margin-bottom:7px}.welcome button,#newChat{border:1px solid #e16d00;border-radius:10px;background:#fff;color:#242424;padding:9px 12px;font:inherit;font-weight:bold;cursor:pointer}.welcome button:disabled,#newChat:disabled{opacity:.5;cursor:not-allowed}.welcome button{background:#ff8a21}.welcome p{font-size:12px;color:#555;margin:6px 0 0;line-height:1.4}.top-actions{display:flex;align-items:center;justify-content:flex-end;padding:8px 16px 0}#newChat{font-size:13px;padding:7px 11px}.welcome .avatar-name{color:#b45000;font-size:13px;margin-bottom:4px}
+</style></head><body><main><header><div class="mark" aria-hidden="true">ϟ</div><div><h1>PUBLI<span>CARGA</span></h1><p>Taquaritinga • Atendimento virtual com IA</p></div></header><div class="intro">Dê à sua marca a visibilidade que ela merece. Saiba como anunciar nos nossos totens digitais.</div><div class="top-actions"><button type="button" id="newChat">Novo atendimento</button></div><section class="messages" id="messages" role="log" aria-label="Conversa" aria-live="polite"><section class="welcome" id="welcome" aria-label="Boas-vindas da Júlia"><video id="welcomeAvatar" src="./julia-saudacao.mp4" playsinline preload="auto" aria-label="Vídeo de boas-vindas da Júlia"></video><div><span class="avatar-name">Júlia • Publi Carga</span><strong>Como posso te ajudar?</strong><button type="button" id="startWelcome">🔊 Ouvir saudação</button><p id="welcomeStatus" role="status"></p></div></section></section><form id="form"><div id="security"></div><p id="status" role="status">Carregando proteção de segurança...</p><div class="voice-tools"><label><input type="checkbox" id="autoVoice" checked> Responder por voz (Júlia)</label><button type="button" id="stopVoice">Parar áudio</button></div><p id="voice-status" role="status"></p><div class="compose"><textarea id="message" rows="1" maxlength="800" placeholder="Digite sua mensagem..." aria-label="Sua mensagem" required></textarea><button type="button" id="mic" aria-label="Falar pelo microfone" aria-pressed="false" title="Falar pelo microfone">🎙</button><button id="send" type="submit" disabled>Enviar ➤</button></div><p class="voice-note">Toque no microfone, fale e confira o texto antes de enviar. O navegador pode usar um serviço externo para reconhecer a fala.</p></form><footer><p>Atendimento por inteligência artificial. Não informe senhas, documentos ou dados pessoais sensíveis.</p></footer></main>
 <script>
 const endpoint = 'https://morning-heart-72ad.edson-fatorelli.workers.dev/';
 const sitekey = '0x4AAAAAAGxtyxiCcfZxKY0W';
 const form=document.getElementById('form'), input=document.getElementById('message'), send=document.getElementById('send'), statusEl=document.getElementById('status'), messages=document.getElementById('messages');
 let widget, token='', busy=false, history=[], sessaoJulia='';
 const mic=document.getElementById('mic'), autoVoice=document.getElementById('autoVoice'), stopVoice=document.getElementById('stopVoice'), voiceStatus=document.getElementById('voice-status');
+const welcome=document.getElementById('welcome'), avatar=document.getElementById('welcomeAvatar'), startWelcome=document.getElementById('startWelcome'), welcomeStatus=document.getElementById('welcomeStatus'), newChat=document.getElementById('newChat');
+let welcomePlayed=false, welcomeGeneration=0;
+function playWelcome(){
+ if(welcome.hidden||welcomePlayed)return;
+ stopAudio();const generation=++welcomeGeneration;avatar.currentTime=0;
+ avatar.play().then(()=>{
+  if(generation!==welcomeGeneration||welcome.hidden)return;
+  welcomePlayed=true;startWelcome.disabled=true;startWelcome.textContent='Saudação';welcomeStatus.textContent='Júlia está falando…';
+ }).catch(()=>{
+  if(generation!==welcomeGeneration||welcome.hidden)return;
+  startWelcome.disabled=false;startWelcome.textContent='🔊 Ouvir saudação';welcomeStatus.textContent='Toque para ouvir a Júlia.';
+ });
+}
+function closeWelcome(){welcomeGeneration++;avatar.pause();welcome.hidden=true;}
+function showWelcome(){
+ welcomeGeneration++;avatar.pause();avatar.currentTime=0;welcome.hidden=false;welcomePlayed=false;
+ startWelcome.disabled=false;startWelcome.textContent='🔊 Ouvir saudação';welcomeStatus.textContent='';
+ if(autoVoice.checked)playWelcome();
+}
+startWelcome.addEventListener('click',playWelcome);
+avatar.addEventListener('ended',()=>{welcomeStatus.textContent='';});
+avatar.addEventListener('error',()=>{if(!welcome.hidden){startWelcome.disabled=true;welcomeStatus.textContent='A saudação em vídeo não está disponível. Você pode conversar normalmente.';}});
+newChat.addEventListener('click',()=>{
+ if(busy||listening)return;
+ if(history.length&&!window.confirm('Iniciar um novo atendimento? A conversa atual será removida desta tela.'))return;
+ stopAudio();history=[];sessaoJulia='';input.value='';messages.replaceChildren(welcome);
+ statusEl.textContent=token?'Pronto para conversar.':'Aguardando verificação de segurança…';
+ showWelcome();update();input.focus();
+});
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let recognition=null, listening=false;
 let player=null, speech=null, cleoRetryAt=0;
@@ -33,7 +64,7 @@ if(synth)synth.getVoices();
 function browserFallback(el,text,automatic){addListen(el,null,text);if(automatic)speakBrowser(text);}
 
 const audioUrls=[];
-function stopAudio(){if(player){const a=player;player=null;a.pause();a.currentTime=0;}if(speech){speech=null;synth?.cancel();}}
+function stopAudio(){welcomeGeneration++;avatar.pause();if(player){const a=player;player=null;a.pause();a.currentTime=0;}if(speech){speech=null;synth?.cancel();}}
 function makeAudioUrl(base64,mime){
  const raw=atob(base64), bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
  const type=(mime||'audio/L16;rate=24000').toLowerCase();
@@ -70,13 +101,41 @@ if(Recognition){
  mic.addEventListener('click',()=>{if(busy)return;if(listening){recognition.stop();voiceStatus.textContent='Encerrando microfone...';return;}stopAudio();try{listening=true;update();recognition.start();}catch{listening=false;voiceStatus.textContent='Não foi possível abrir o microfone. Tente novamente.';update();}});
 }else{voiceStatus.textContent='Este navegador não oferece reconhecimento de voz. O atendimento por texto continua disponível.';}
 
-function update(){send.disabled=busy||listening||!token||!input.value.trim();mic.disabled=busy||!Recognition;}
+function update(){send.disabled=busy||listening||!token||!input.value.trim();mic.disabled=busy||!Recognition;newChat.disabled=busy||listening;}
 function add(text, mine=false){const el=document.createElement('div');el.className='bubble'+(mine?' mine':'');el.textContent=text;messages.append(el);messages.scrollTop=messages.scrollHeight;return el;}
 function reset(){token='';update();if(widget!==undefined&&window.turnstile){try{turnstile.reset(widget);}catch{statusEl.textContent='Recarregue a página para renovar a proteção.';}}}
 window.initTurnstile=function(){try{widget=turnstile.render('#security',{sitekey,language:'pt-br',size:'flexible',theme:'light',callback(t){token=t;if(!busy)statusEl.textContent='Pronto para conversar.';update();},'expired-callback'(){token='';if(!busy){statusEl.textContent='Renovando a verificação...';reset();}update();},'error-callback'(){token='';if(!busy)statusEl.textContent='Não foi possível verificar a segurança. Confira a conexão ou recarregue a página.';update();},'timeout-callback'(){token='';if(!busy)reset();update();}});}catch{statusEl.textContent='Erro ao carregar a proteção. Recarregue a página.';}};
 window.turnstileLoadError=function(){statusEl.textContent='Não foi possível carregar a segurança. Recarregue a página.';};
 input.addEventListener('input',update);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!send.disabled)form.requestSubmit();}});
-function withHistory(message){let context='';for(let i=history.length-1;i>=0;i--){const line=history[i]+'\n';if(context.length+line.length>1050)break;context=line+context;}return context?'Histórico recente da conversa (apenas contexto):\n'+context+'\nMensagem atual do cliente: '+message:message;}
-form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message||!token||busy||listening)return;stopAudio();busy=true;const usedToken=token;token='';update();add(message,true);input.value='';input.disabled=true;statusEl.textContent='Júlia preparando a resposta...';voiceStatus.textContent='';const waiting=add('Digitando...');const abort=new AbortController();const wantsAudio=autoVoice.checked;const requestCleo=wantsAudio&&Date.now()>=cleoRetryAt;const timeout=setTimeout(()=>abort.abort(),requestCleo?90000:30000);try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:withHistory(message),token:usedToken,audio:requestCleo,sessao:sessaoJulia}),signal:abort.signal,cache:'no-store'});const data=await response.json();if(!response.ok||typeof data.resposta!=='string'||!data.resposta.trim())throw new Error(typeof data.erro==='string'?data.erro:'Atendimento indisponível');if(typeof data.sessao==='string')sessaoJulia=data.sessao;waiting.textContent=data.resposta.replace(/\*\*/g,'');if(data.audio){try{const url=makeAudioUrl(data.audio,data.mimeType);addListen(waiting,url,data.resposta);if(autoVoice.checked)playAudio(url,data.resposta);}catch{browserFallback(waiting,data.resposta,autoVoice.checked);}}else{if(requestCleo&&/429/.test(String(data.erroAudio||'')))cleoRetryAt=Date.now()+30*60*1000;browserFallback(waiting,data.resposta,autoVoice.checked);}if(data.limparHistorico===true){history=[];}else{history.push('Cliente: '+message,'Atendente: '+data.resposta.slice(0,500));history=history.slice(-8);}}catch(error){waiting.textContent='Não consegui responder agora. '+(error.name==='AbortError'?'O atendimento demorou demais.':error.message)+'. Tente novamente por aqui.';input.value=message;}finally{clearTimeout(timeout);busy=false;input.disabled=false;statusEl.textContent='Renovando a verificação de segurança...';reset();update();messages.scrollTop=messages.scrollHeight;}});
-update();
+function withHistory(message){
+ const abertura='Atendente: A recepção inicial já foi feita pelo avatar. Não repita a apresentação nem a saudação de boas-vindas. Responda diretamente à mensagem atual.\n';
+ let context='';for(let i=history.length-1;i>=0;i--){const line=history[i]+'\n';if(abertura.length+context.length+line.length>1050)break;context=line+context;}
+ return 'Histórico recente da conversa (apenas contexto):\n'+abertura+context+'\nMensagem atual do cliente: '+message;
+}
+// Elimina apenas uma apresentação redundante gerada no início da resposta.
+// Se o texto mudar, o áudio original não deverá tocar (conteria a apresentação removida).
+function withoutRepeatedIntro(raw){
+ const text=raw.replace(/\*\*/g,'').trim();
+ const sentences=Array.from(text.matchAll(/[^.!?\n]+(?:[.!?]+|\n|$)/g));
+ const identity=/^(?:[\s⚡😊👋]+)*(?:(?:olá|oi|bom dia|boa tarde|boa noite)[!, ]+)?(?:eu\s+sou|sou|meu nome é|aqui é)\s+(?:a\s+)?j[úu]lia\b/i;
+ const courtesy=/^(?:[\s⚡😊👋]+)*(?:(?:ol[áa]|o[ií]+|bom dia|boa tarde|boa noite)(?:[, ]+tudo bem(?: com você)?)?|tudo bem(?: com você)?|que (?:bom|alegria|prazer) (?:ter|receber|atender|falar com) você(?: (?:aqui|por aqui))?|fique à vontade para tirar suas dúvidas|será um prazer atender você|que bom continuar nossa conversa)[!?,.\s⚡😊👋]*$/i;
+ let identityIndex=-1;
+ for(let i=0;i<Math.min(4,sentences.length);i++){
+  const sentence=sentences[i][0].trim();if(identity.test(sentence)){identityIndex=i;break;}
+  if(!courtesy.test(sentence))break;
+ }
+ if(identityIndex<0){
+  if(sentences.length&&sentences.every(part=>courtesy.test(part[0].trim())))return 'Me conta, como posso te ajudar?';
+  return text;
+ }
+ let end=sentences[identityIndex].index+sentences[identityIndex][0].length;
+ for(let i=identityIndex+1;i<sentences.length;i++){
+  if(!courtesy.test(sentences[i][0].trim()))break;
+  end=sentences[i].index+sentences[i][0].length;
+ }
+ return text.slice(end).replace(/^[\s⚡😊👋]+/u,'').trim()||'Me conta, como posso te ajudar?';
+}
+form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message||!token||busy||listening)return;closeWelcome();stopAudio();busy=true;const usedToken=token;token='';update();add(message,true);input.value='';input.disabled=true;statusEl.textContent='Júlia preparando a resposta...';voiceStatus.textContent='';const waiting=add('Digitando...');const abort=new AbortController();const wantsAudio=autoVoice.checked;const requestCleo=wantsAudio&&Date.now()>=cleoRetryAt;const timeout=setTimeout(()=>abort.abort(),requestCleo?90000:30000);try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:withHistory(message),token:usedToken,audio:requestCleo,sessao:sessaoJulia}),signal:abort.signal,cache:'no-store'});const data=await response.json();if(!response.ok||typeof data.resposta!=='string'||!data.resposta.trim())throw new Error(typeof data.erro==='string'?data.erro:'Atendimento indisponível');if(typeof data.sessao==='string')sessaoJulia=data.sessao;const responseText=withoutRepeatedIntro(data.resposta);const changed=responseText!==data.resposta.replace(/\*\*/g,'').trim();waiting.textContent=responseText;if(data.audio&&!changed){try{const url=makeAudioUrl(data.audio,data.mimeType);addListen(waiting,url,responseText);if(autoVoice.checked)playAudio(url,responseText);}catch{browserFallback(waiting,responseText,autoVoice.checked);}}else{if(requestCleo&&/429/.test(String(data.erroAudio||'')))cleoRetryAt=Date.now()+30*60*1000;browserFallback(waiting,responseText,autoVoice.checked);}if(data.limparHistorico===true){history=[];}else{history.push('Cliente: '+message,'Atendente: '+responseText.slice(0,500));history=history.slice(-8);}}catch(error){waiting.textContent='Não consegui responder agora. '+(error.name==='AbortError'?'O atendimento demorou demais.':error.message)+'. Tente novamente por aqui.';input.value=message;}finally{clearTimeout(timeout);busy=false;input.disabled=false;statusEl.textContent='Renovando a verificação de segurança...';reset();update();messages.scrollTop=messages.scrollHeight;}});
+update();showWelcome();
 </script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=initTurnstile&amp;render=explicit" async defer onerror="turnstileLoadError()"></script></body></html>
+
