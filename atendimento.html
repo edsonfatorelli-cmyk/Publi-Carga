@@ -21,12 +21,13 @@ function perguntaComercial(texto){
  if(!n)return '';
  const pede=/\?|\b(?:qual|quais|como|o que|que tipo|me (?:diga|conta|conte|informe|fala|fale)|pode (?:me )?(?:dizer|informar|contar)|gostaria de saber|preciso saber)\b/.test(n);
  if(!pede)return '';
+ if(/\b(?:seu nome|o nome de quem (?:esta falando|fala)|como (?:voce se chama|se chama voce|posso (?:te |lhe )?chamar|posso chamar voce|devo (?:te |lhe )?chamar|posso chama-l[oa])|com quem (?:estou falando|falo))\b/.test(n))return 'nome';
  if(/\b(?:segmento|ramo(?: de (?:atividade|atuacao|negocio))?|setor de atividade|tipo de (?:negocio|empresa|comercio|estabelecimento)|area de atuacao)\b/.test(n)&&/\b(?:qual|quais|que tipo|me (?:diga|conta|conte|informe|fala|fale)|pode (?:me )?(?:dizer|informar|contar)|gostaria de saber|preciso saber|atua|trabalha|pertence)\b/.test(n))return 'segmento';
  if(/\b(?:nome (?:da|do|de sua|de seu|da sua|do seu) (?:empresa|negocio|loja|farmacia|drogaria|estabelecimento|comercio|padaria|restaurante)|nome fantasia|como (?:se chama|chama) (?:a sua |o seu |sua |seu |a |o )?(?:empresa|negocio|loja|farmacia|drogaria|estabelecimento|comercio|padaria|restaurante))\b/.test(n))return 'empresa';
  if(/\b(?:objetivo|finalidade|meta|foco)\b/.test(n)&&/\b(?:qual|quais|o que|me (?:diga|conta|conte|informe)|pode (?:me )?(?:dizer|informar|contar))\b/.test(n)||/\b(?:o que|que tipo de (?:produto|oferta|servico)) (?:voce )?(?:gostaria|quer|pretende|deseja) (?:de )?(?:divulgar|anunciar|promover)\b/.test(n))return 'objetivo';
  return '';
 }
-let fatosComerciais={segmento:'',empresa:'',objetivo:''}, ultimaPergunta='';
+let fatosComerciais={nome:'',nomeRecusado:false,segmento:'',empresa:'',objetivo:''}, ultimaPergunta='';
 function normalizarFato(valor,max=95){
  const t=String(valor||'').replace(/[\r\n\t]+/g,' ').trim().replace(/^["']+|["'.!]+$/g,'').trim();
  if(!t||t.length>max||/\?|[;]|@|\b(?:CPF|senha|documento|token|AUTORIZO CONTATO)\b|\d{7,}|(?:\+?55[\s.-]*)?\(?\d{2}\)?[\s.-]*\d{4,5}[\s.-]*\d{4}/i.test(t))return '';
@@ -34,17 +35,30 @@ function normalizarFato(valor,max=95){
  if(/^(?:sim|nao|ok|obrigad[oa]|tudo bem|ola|oi|boa tarde|bom dia|boa noite|nao sei|nao tenho|nao quero(?: informar)?|prefiro nao|certo|claro|pode|qualquer|nenhum|nao se aplica|quanto custa|valores?|precos?|planos?)\b(?:[.,!\s]*$|\s+obrigad[oa]$)/.test(n)||/\b(?:quero saber|gostaria de saber|quanto custa|qual o valor|quanto fica|me passe os valores)\b/.test(n))return '';
  return /\p{L}/u.test(t)?t:'';
 }
+function normalizarNome(valor){
+ const t=normalizarFato(valor,65);
+ if(!t||!/^\p{L}[\p{L}'’.-]*(?:\s+\p{L}[\p{L}'’.-]*){0,4}$/u.test(t))return '';
+ const n=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(/\b(?:farmacia|drogaria|padaria|empresa|loja|restaurante|mercado|supermercado|comercio|segmento|servicos|oficina|vendas|divulgacao|anuncio|publicidade|quero|preciso|tenho|trabalho|gostaria|meu|minha|sou|qual|como|onde|posso|falar|prefiro|informar|contato|nao|obrigado|obrigada|bom|boa|tudo|ninguem|sim|claro|ok|oi|ola|certo|preco|planos|valores)\b/.test(n))return '';
+ return t.split(/\s+/).map(p=>p===p.toLowerCase()||p===p.toUpperCase()?p[0].toUpperCase()+p.slice(1).toLowerCase():p).join(' ');
+}
 function perguntaFinal(texto){
  const partes=String(texto||'').match(/[^.!?\n]+\?/gu)||[];
  return perguntaComercial(partes.at(-1)||String(texto||'').split(/[.!\n]/).filter(Boolean).at(-1)||'');
 }
 function registrarFatos(texto,pergunta=ultimaPergunta){
  const mensagem=String(texto||'').trim();if(!mensagem||/^AUTORIZO CONTATO\b/i.test(mensagem))return;
+ const identificacao=mensagem.match(/^(?:ol[aá][!,\s]+|oi[,!\s]+)?(?:meu nome (?:é|e)|(?:eu )?me chamo|pode me chamar de|aqui (?:é|e))\s+([^,;.!?\n]+)/iu);
+ if(identificacao){const v=normalizarNome(identificacao[1]);if(v){fatosComerciais.nome=v;fatosComerciais.nomeRecusado=false;}return;}
  const explicito=[['segmento',/^(?:meu segmento (?:é|e)|(?:eu )?atuo (?:no segmento de|no ramo de|com)|(?:eu )?trabalho com|(?:eu )?sou do ramo de)\s+(.+)$/iu],['empresa',/^(?:minha empresa (?:é|e|se chama)|o nome (?:da minha empresa|da empresa|da loja) (?:é|e)|a empresa se chama)\s+(.+)$/iu],['objetivo',/^(?:(?:meu )?objetivo (?:é|e)|(?:eu )?quero (?:divulgar|anunciar|promover)|(?:eu )?gostaria de (?:divulgar|anunciar|promover))\s+(.+)$/iu]];
  for(const [campo,re] of explicito){const m=mensagem.match(re);if(m){const v=normalizarFato(m[1]);if(v)fatosComerciais[campo]=v;return;}}
  // Reconhece também segmentos comuns quando o cliente os informa espontaneamente.
  const setor=mensagem.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[.!]+$/,'');
  if(!fatosComerciais.segmento&&/^(?:farmacia(?: de manipulacao)?|drogaria|padaria|panificadora|supermercado|mercado|mercearia|restaurante|pizzaria|lanchonete|acougue|academia|imobiliaria|clinica(?: odontologica| medica| veterinaria)?|pet shop|loja de (?:roupas|calcados|moveis|materiais de construcao|eletronicos)|construcao civil|oficina mecanica|autopecas|posto de combustiveis|seguradora|salao de beleza|barbearia|escola|contabilidade|engenharia|otica|comercio|servicos)$/.test(setor)) { fatosComerciais.segmento=normalizarFato(mensagem);return; }
+ if(pergunta==='nome'){
+  if(/^(?:n[aã]o(?:[.! ]|$)|prefiro n[aã]o|sem nome)/iu.test(mensagem)){fatosComerciais.nomeRecusado=true;return;}
+  const v=normalizarNome(mensagem.split(/[,;.!?\n]/)[0].replace(/^(?:eu\s+)?sou\s+/iu,''));if(v){fatosComerciais.nome=v;fatosComerciais.nomeRecusado=false;}return;
+ }
  if(['segmento','empresa','objetivo'].includes(pergunta)){
   // Não confunda uma solicitação de preço com a resposta a uma pergunta de qualificação.
   const v=normalizarFato(mensagem);if(v)fatosComerciais[pergunta]=v;
@@ -58,6 +72,8 @@ function reconstruirFatos(items){
 }
 function resumoFatos(){
  const linhas=[];
+ if(fatosComerciais.nome)linhas.push('Nome da pessoa: '+fatosComerciais.nome+' (trate-a pelo primeiro nome).');
+ if(fatosComerciais.nomeRecusado&&!fatosComerciais.nome)linhas.push('Cliente preferiu não informar o nome. Não insista.');
  if(fatosComerciais.segmento)linhas.push('Segmento informado: '+fatosComerciais.segmento);
  if(fatosComerciais.empresa)linhas.push('Empresa informada: '+fatosComerciais.empresa);
  if(fatosComerciais.objetivo)linhas.push('Objetivo informado: '+fatosComerciais.objetivo);
@@ -85,8 +101,8 @@ function restoreChat(){
   const state=JSON.parse(raw);if(!state||(!state.active&&!state.greeted))return false;
   activeChat=Boolean(state.active);welcomePlayed=Boolean(state.greeted);history=safeChatHistory(Array.isArray(state.history)?state.history:[]);
   reconstruirFatos(history);
-  if(state.fatos&&typeof state.fatos==='object'){for(const campo of ['segmento','empresa','objetivo']){const v=normalizarFato(state.fatos[campo]);if(v)fatosComerciais[campo]=v;}}
-  if(['segmento','empresa','objetivo'].includes(state.ultimaPergunta))ultimaPergunta=state.ultimaPergunta;
+  if(state.fatos&&typeof state.fatos==='object'){fatosComerciais.nomeRecusado=!!state.fatos.nomeRecusado;for(const campo of ['nome','segmento','empresa','objetivo']){const v=campo==='nome'?normalizarNome(state.fatos[campo]):normalizarFato(state.fatos[campo]);if(v)fatosComerciais[campo]=v;}}
+  if(['nome','segmento','empresa','objetivo'].includes(state.ultimaPergunta))ultimaPergunta=state.ultimaPergunta;
   closeWelcome();
   for(const line of history){const mine=line.startsWith('Cliente: ');add(line.slice(mine?9:11),mine);}
   if(state.pendingCRM){add('Se estava confirmando um cadastro, será necessário enviar novamente os dados, para sua segurança. Podemos continuar conversando normalmente.');}
@@ -117,7 +133,7 @@ avatar.addEventListener('error',()=>{if(!welcome.hidden){startWelcome.disabled=t
 newChat.addEventListener('click',()=>{
  if(busy||listening)return;
  if(activeChat&&!window.confirm('Encerrar esta conversa? O histórico desta aba será apagado. Os dados já registrados no CRM não serão alterados.'))return;
- stopAudio();history=[];fatosComerciais={segmento:'',empresa:'',objetivo:''};ultimaPergunta='';sessaoJulia='';activeChat=false;welcomePlayed=false;clearStoredChat();input.value='';messages.replaceChildren(welcome);
+ stopAudio();history=[];fatosComerciais={nome:'',nomeRecusado:false,segmento:'',empresa:'',objetivo:''};ultimaPergunta='';sessaoJulia='';activeChat=false;welcomePlayed=false;clearStoredChat();input.value='';messages.replaceChildren(welcome);
  statusEl.textContent=token?'Pronto para conversar.':'Aguardando verificação de segurança…';
  showWelcome(false);update();input.focus();
 });
@@ -189,7 +205,7 @@ window.turnstileLoadError=function(){statusEl.textContent='Não foi possível ca
 input.addEventListener('input',update);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!send.disabled)form.requestSubmit();}});
 function withHistory(message){
  const inicio='Histórico recente da conversa (apenas contexto):\n';
- const abertura='Atendente: A recepção inicial já foi feita pelo avatar. Não repita a apresentação nem perguntas já respondidas. Continue a conversa.\n';
+ const abertura='Atendente: A recepção inicial já foi feita pelo avatar. Não repita a apresentação nem perguntas já respondidas. Pergunte primeiro como pode chamar a pessoa; não pergunte nome comercial do estabelecimento durante a descoberta. Use o primeiro nome já informado naturalmente e não o pergunte novamente. Continue a conversa.\n';
  const fatos=resumoFatos();const fim='\nMensagem atual do cliente: '+message;
  const limite=Math.max(0,1950-inicio.length-abertura.length-fatos.length-fim.length);
  let context='';for(let i=history.length-2;i>=0;i-=2){const pair=history[i]+'\n'+history[i+1]+'\n';if(context.length+pair.length>limite)break;context=pair+context;}
