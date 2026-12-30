@@ -79,7 +79,7 @@ function resumoFatos(){
  if(fatosComerciais.objetivo)linhas.push('Objetivo informado: '+fatosComerciais.objetivo);
  return linhas.length?'Fatos comerciais já respondidos (não pergunte novamente):\n'+linhas.join('\n')+'\nFim dos fatos comerciais.\n':'';
 }
-// A conversa fica nesta aba enquanto ela existir, sem reinício por inatividade.
+// A conversa fica nesta aba enquanto ela existir. O encerramento cordial não apaga o contexto.
 // Não salvamos dados de cadastro, números de contato, áudios, tokens ou ID de confirmação.
 function safeChatHistory(items){
  const safe=[];
@@ -91,8 +91,51 @@ function safeChatHistory(items){
  }
  return safe.slice(-8);
 }
+
+// Inatividade na conversa do site; nenhuma chamada externa e nenhum envio WhatsApp.
+const TEMPO_INATIVIDADE=15*60*1000;
+const TEXTO_ENCERRAMENTO='Vou encerrar nosso atendimento por enquanto. Obrigada pelo seu tempo! Quando quiser, é só me chamar. Podemos continuar nossa conversa de onde paramos.';
+const TEXTO_RETORNO='Que bom ter você de volta!';
+let inatividadeAte=0, encerradoPorInatividade=false, relogioInatividade=null, exemploPublicidadeUsado=false;
+function limparRelogio(){if(relogioInatividade!==null)clearTimeout(relogioInatividade);relogioInatividade=null;inatividadeAte=0;}
+function textoNormalizado(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[.!?]+$/g,'').trim();}
+function naoInsistir(t){
+ const n=textoNormalizado(t);
+ return !n||/^(?:ok|ok,? (?:obrigad[oa]|valeu)|obrigad[oa](?: (?:pela atencao|pela ajuda|pelo atendimento))?|muito obrigad[oa]|valeu|entendi|entendido|tudo certo|tchau|ate (?:mais|logo|amanha)|vou (?:pensar|analisar|avaliar|ver com calma)|agora nao|por enquanto nao|nao|desisto|pare|cancelar|cancela|sem interesse|nao por enquanto|nao tenho interesse)$/.test(n)||/\b(?:nao (?:me )?(?:chame|mande|envie|quero|autorizo|preciso|entre em contato|registre)|pare de|sair da lista|cancelar (?:meu |o )?contrato)\b/.test(n);
+}
+function aguardandoHumano(t){
+ const n=textoNormalizado(t);
+ return /\b(?:aguard(?:e|ar) (?:o |a )?(?:retorno|atendimento|vendedora|consultora)|(?:encaminh(?:ei|ar|arei|ado)|transfer(?:i|ir|irei|ido))[^.?!]{0,80}(?:vendedora|consultora|equipe|atendimento humano)|(?:vendedora|consultora|equipe)[^.?!]{0,30}(?:entrara em contato|vai entrar em contato|vai retornar|retornara)|assunto precisa de atendimento humano)\b/.test(n);
+}
+function checarInatividade(){
+ if(relogioInatividade!==null)clearTimeout(relogioInatividade);relogioInatividade=null;
+ if(!activeChat||!inatividadeAte||encerradoPorInatividade||sessaoJulia){return;}
+ const restante=inatividadeAte-Date.now();
+ if(restante>0){relogioInatividade=setTimeout(checarInatividade,restante);return;}
+ if(busy||listening||input.value.trim()){relogioInatividade=setTimeout(checarInatividade,30000);return;}
+ limparRelogio();encerradoPorInatividade=true;
+ add(TEXTO_ENCERRAMENTO);persistChat();
+}
+function iniciarInatividade(mensagem,resposta,limpouHistorico){
+ limparRelogio();
+ if(!activeChat||sessaoJulia||limpouHistorico||naoInsistir(mensagem)||aguardandoHumano(resposta)||naoInsistir(resposta))return;
+ inatividadeAte=Date.now()+TEMPO_INATIVIDADE;relogioInatividade=setTimeout(checarInatividade,TEMPO_INATIVIDADE);
+}
+function continuarAtendimento(){
+ limparRelogio();
+ if(!encerradoPorInatividade)return;
+ encerradoPorInatividade=false;add(TEXTO_RETORNO);
+}
+function restaurarInatividade(state){
+ if(state.pendingCRM||!activeChat)return;
+ if(state.encerradoPorInatividade===true){encerradoPorInatividade=true;add(TEXTO_ENCERRAMENTO);return;}
+ const prazo=Number(state.inatividadeAte);
+ if(Number.isFinite(prazo)&&prazo>0&&prazo<=Date.now()+TEMPO_INATIVIDADE){inatividadeAte=prazo;checarInatividade();}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inatividadeAte)checarInatividade();});
+
 function persistChat(){
- try{sessionStorage.setItem(CHAT_SESSION_KEY,JSON.stringify({active:activeChat,greeted:welcomePlayed,history:safeChatHistory(history),fatos:fatosComerciais,ultimaPergunta,pendingCRM:!!sessaoJulia}));}catch{}
+ try{sessionStorage.setItem(CHAT_SESSION_KEY,JSON.stringify({active:activeChat,greeted:welcomePlayed,history:safeChatHistory(history),fatos:fatosComerciais,ultimaPergunta,pendingCRM:!!sessaoJulia,inatividadeAte,encerradoPorInatividade,exemploPublicidadeUsado}));}catch{}
 }
 function clearStoredChat(){try{sessionStorage.removeItem(CHAT_SESSION_KEY);}catch{}}
 function restoreChat(){
@@ -103,10 +146,12 @@ function restoreChat(){
   reconstruirFatos(history);
   if(state.fatos&&typeof state.fatos==='object'){fatosComerciais.nomeRecusado=!!state.fatos.nomeRecusado;for(const campo of ['nome','segmento','empresa','objetivo']){const v=campo==='nome'?normalizarNome(state.fatos[campo]):normalizarFato(state.fatos[campo]);if(v)fatosComerciais[campo]=v;}}
   if(['nome','segmento','empresa','objetivo'].includes(state.ultimaPergunta))ultimaPergunta=state.ultimaPergunta;
+  exemploPublicidadeUsado=state.exemploPublicidadeUsado===true||history.some(line=>line.startsWith('Atendente: ')&&/coca[- ]?cola/i.test(line));
   closeWelcome();
   for(const line of history){const mine=line.startsWith('Cliente: ');add(line.slice(mine?9:11),mine);}
   if(state.pendingCRM){add('Se estava confirmando um cadastro, será necessário enviar novamente os dados, para sua segurança. Podemos continuar conversando normalmente.');}
   else if(!history.length){add('Podemos continuar por aqui. Escreva sua mensagem.');}
+  restaurarInatividade(state);
   return true;
  }catch{clearStoredChat();return false;}
 }
@@ -133,7 +178,7 @@ avatar.addEventListener('error',()=>{if(!welcome.hidden){startWelcome.disabled=t
 newChat.addEventListener('click',()=>{
  if(busy||listening)return;
  if(activeChat&&!window.confirm('Encerrar esta conversa? O histórico desta aba será apagado. Os dados já registrados no CRM não serão alterados.'))return;
- stopAudio();history=[];fatosComerciais={nome:'',nomeRecusado:false,segmento:'',empresa:'',objetivo:''};ultimaPergunta='';sessaoJulia='';activeChat=false;welcomePlayed=false;clearStoredChat();input.value='';messages.replaceChildren(welcome);
+ stopAudio();limparRelogio();encerradoPorInatividade=false;exemploPublicidadeUsado=false;history=[];fatosComerciais={nome:'',nomeRecusado:false,segmento:'',empresa:'',objetivo:''};ultimaPergunta='';sessaoJulia='';activeChat=false;welcomePlayed=false;clearStoredChat();input.value='';messages.replaceChildren(welcome);
  statusEl.textContent=token?'Pronto para conversar.':'Aguardando verificação de segurança…';
  showWelcome(false);update();input.focus();
 });
@@ -206,7 +251,7 @@ input.addEventListener('input',update);input.addEventListener('keydown',e=>{if(e
 function withHistory(message){
  const inicio='Histórico recente da conversa (apenas contexto):\n';
  const abertura='Atendente: A recepção inicial já foi feita pelo avatar. Não repita a apresentação nem perguntas já respondidas. Pergunte primeiro o nome da pessoa com a frase “Qual é o seu nome, por favor?”; não pergunte nome comercial do estabelecimento durante a descoberta. Use o primeiro nome já informado naturalmente e não o pergunte novamente. Continue a conversa.\n';
- const fatos=resumoFatos();const fim='\nMensagem atual do cliente: '+message;
+ const fatos=resumoFatos()+(exemploPublicidadeUsado?'O exemplo da Coca-Cola já foi utilizado nesta conversa; não repita.\n':'');const fim='\nMensagem atual do cliente: '+message;
  const limite=Math.max(0,1950-inicio.length-abertura.length-fatos.length-fim.length);
  let context='';for(let i=history.length-2;i>=0;i-=2){const pair=history[i]+'\n'+history[i+1]+'\n';if(context.length+pair.length>limite)break;context=pair+context;}
  return inicio+abertura+fatos+context+fim;
@@ -234,7 +279,7 @@ function withoutRepeatedIntro(raw){
  }
  return text.slice(end).replace(/^[\s⚡😊👋]+/u,'').trim()||'Me conta, como posso te ajudar?';
 }
-form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message||!token||busy||listening)return;activeChat=true;if(!sessaoJulia)registrarFatos(message);closeWelcome();stopAudio();persistChat();busy=true;const usedToken=token;token='';update();add(message,true);input.value='';input.disabled=true;statusEl.textContent='Júlia preparando a resposta...';voiceStatus.textContent='';const waiting=add('Digitando...');const abort=new AbortController();const wantsAudio=autoVoice.checked;const requestCleo=wantsAudio&&Date.now()>=cleoRetryAt;const timeout=setTimeout(()=>abort.abort(),requestCleo?90000:30000);try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:withHistory(message),token:usedToken,audio:requestCleo,sessao:sessaoJulia}),signal:abort.signal,cache:'no-store'});const data=await response.json();if(!response.ok||typeof data.resposta!=='string'||!data.resposta.trim())throw new Error(typeof data.erro==='string'?data.erro:'Atendimento indisponível');if(typeof data.sessao==='string')sessaoJulia=data.sessao;const responseText=withoutRepeatedIntro(data.resposta);const changed=responseText!==data.resposta.replace(/\*\*/g,'').trim();waiting.textContent=responseText;if(data.audio&&!changed){try{const url=makeAudioUrl(data.audio,data.mimeType);addListen(waiting,url,responseText);if(autoVoice.checked)playAudio(url,responseText);}catch{browserFallback(waiting,responseText,autoVoice.checked);}}else{if(requestCleo&&/429/.test(String(data.erroAudio||'')))cleoRetryAt=Date.now()+30*60*1000;browserFallback(waiting,responseText,autoVoice.checked);}if(data.limparHistorico===true){history=[];ultimaPergunta='';}else{ultimaPergunta=perguntaFinal(responseText);history.push('Cliente: '+message,'Atendente: '+responseText.slice(0,500));history=history.slice(-8);}persistChat();}catch(error){waiting.textContent='Não consegui responder agora. '+(error.name==='AbortError'?'O atendimento demorou demais.':error.message)+'. Tente novamente por aqui.';input.value=message;}finally{clearTimeout(timeout);busy=false;input.disabled=false;statusEl.textContent='Renovando a verificação de segurança...';reset();update();messages.scrollTop=messages.scrollHeight;}});
+form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!message||!token||busy||listening)return;activeChat=true;if(!sessaoJulia)registrarFatos(message);closeWelcome();stopAudio();continuarAtendimento();persistChat();busy=true;const usedToken=token;token='';update();add(message,true);input.value='';input.disabled=true;statusEl.textContent='Júlia preparando a resposta...';voiceStatus.textContent='';const waiting=add('Digitando...');const abort=new AbortController();const wantsAudio=autoVoice.checked;const requestCleo=wantsAudio&&Date.now()>=cleoRetryAt;const timeout=setTimeout(()=>abort.abort(),requestCleo?90000:30000);try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:withHistory(message),token:usedToken,audio:requestCleo,sessao:sessaoJulia}),signal:abort.signal,cache:'no-store'});const data=await response.json();if(!response.ok||typeof data.resposta!=='string'||!data.resposta.trim())throw new Error(typeof data.erro==='string'?data.erro:'Atendimento indisponível');if(typeof data.sessao==='string')sessaoJulia=data.sessao;const responseText=withoutRepeatedIntro(data.resposta);const changed=responseText!==data.resposta.replace(/\*\*/g,'').trim();waiting.textContent=responseText;if(/coca[- ]?cola/i.test(responseText))exemploPublicidadeUsado=true;if(data.audio&&!changed){try{const url=makeAudioUrl(data.audio,data.mimeType);addListen(waiting,url,responseText);if(autoVoice.checked)playAudio(url,responseText);}catch{browserFallback(waiting,responseText,autoVoice.checked);}}else{if(requestCleo&&/429/.test(String(data.erroAudio||'')))cleoRetryAt=Date.now()+30*60*1000;browserFallback(waiting,responseText,autoVoice.checked);}if(data.limparHistorico===true){history=[];ultimaPergunta='';}else{ultimaPergunta=perguntaFinal(responseText);history.push('Cliente: '+message,'Atendente: '+responseText.slice(0,500));history=history.slice(-8);}iniciarInatividade(message,responseText,data.limparHistorico===true);persistChat();}catch(error){waiting.textContent='Não consegui responder agora. '+(error.name==='AbortError'?'O atendimento demorou demais.':error.message)+'. Tente novamente por aqui.';input.value=message;}finally{clearTimeout(timeout);busy=false;input.disabled=false;statusEl.textContent='Renovando a verificação de segurança...';reset();update();messages.scrollTop=messages.scrollHeight;}});
 if(!restoreChat())showWelcome();update();
 </script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=initTurnstile&amp;render=explicit" async defer onerror="turnstileLoadError()"></script></body></html>
 
